@@ -1,0 +1,16 @@
+* text=auto
+*.sh text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.py text eol=lf
+*.rc text eol=lf
+*.manifest text eol=lf
+*.exe binary
+*.ttf binary
+*.ico binary
+*.zip binary
+*.png binary
+README.txt -text
+START.*.txt -text
+CHECKS.txt -text
+

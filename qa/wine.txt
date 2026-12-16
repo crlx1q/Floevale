@@ -1,0 +1,60 @@
+Floevale 2.0.0 | Wine 10 under isolated, networkless QEMU | synthetic VM input
+EXE SHA-256: 95d34d05502d8c2518bf1b4ef6e0b367fdc56ee258da01b7051fe17171cfe1c4
+Selected output only. This is not a physical Windows test.
+
+A. GDI metrics (3 languages, 6 scales, 4 pages, multiple states)
+[QA] Layout test exit 0
+[QA] private Open Sans resources loaded: 1
+[QA] locale en tested
+[QA] locale ru tested
+[QA] locale kk tested
+[QA] GDI label-fit + hitboxes: 504 cases: PASS
+
+B. Portable startup, migration, locale choice, mode selection, pause and restart on the release EXE
+[QA] legacy merged into Floevale.ini
+mode=0
+wind=-37
+fps=15
+language=0
+[QA] legacy sibling byte-identical after launch
+[QA] release overlay windows 1
+[QA] russian locale selected in the release GUI
+mode=0
+wind=-37
+fps=15
+language=1
+[QA] all four modes persisted during switching
+[QA] paused overlay windows 0
+[QA] resumed overlay windows 1
+[QA] quit exit 0
+[QA] legacy sibling byte-identical after applying changes
+[QA] persisted state on exit
+mode=0
+wind=-37
+fps=15
+language=2
+[QA] new launch: language and imported weather persisted
+mode=0
+wind=-37
+fps=15
+language=2
+[QA] reset preserved Kazakh and restored weather defaults
+[QA] reopened quit exit 0
+
+C. Actual window sizing and read-only configuration on a 1024x600 virtual display
+  dimensions:    1024x600 pixels (260x152 millimeters)
+[QA] simulated read-only attribute exit 0
+[QA] Compact release window:      0xc00001 "Floevale": ("floevale.exe" "floevale.exe")  527x588+248+6  +248+6
+  Width: 527
+  Height: 588
+[QA] scaled to leave safe screen margins
+[QA] compact app quit with status 0
+[QA] read-only settings remained byte-identical
+
+D. Click-through and seasonal models with synthetic backdrop
+[QA] fixture clicks 3
+click 118 24
+click 118 24
+click 126 14
+[QA] tray preserves main process
+

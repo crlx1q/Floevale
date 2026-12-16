@@ -1,0 +1,31 @@
+﻿FLOEVALE 2.0 • WINDOWS 10 / 11 x64
+
+Unzip into a writable folder. Open Floevale.exe. No installer, extra
+runtime, administrator privileges or network connection are required.
+The binary is not digitally signed. Follow your computer's security policy.
+
+Already using Porosha? Quit it first, then copy only Porosha.ini to the new
+folder before opening Floevale. The program reads it once if Floevale.ini
+doesn't exist. It saves to Floevale.ini next to the EXE, never to Porosha.ini.
+If the folder is read-only the settings are used until you quit.
+
+Change language in the lower-right language control, or the Language
+submenu in the tray. English, Russian and Kazakh are available.
+
+• Weather: snow, rain, leaves or blossom. Clicks pass through the overlay.
+• Effects: accumulation, cursor brush, decorations and hover to toss a
+  snowball. Auto decor displays a tree December 1–January 8 and pumpkins
+  October 30–31.
+• System: select displays, frame limit, quality, and fullscreen behavior.
+• Terrain: extra ledge; optional snow along the wallpaper skyline. Read
+  wallpaper is off on launch and must be clicked. Only the current local
+  wallpaper of the primary display is read. No copy or network transfer.
+  A high-contrast skyline works best. JPG, PNG or BMP up to 24 MB.
+• Pause removes the weather layer from the screen. Tray keeps it running,
+  Quit stops the program, Clear removes accumulated weather. The tray
+  icon or another launch reopens the same window.
+• Tab / Shift+Tab, arrows, Enter and Space work in the settings window.
+  F1–F4 pick a tab; Esc closes a dialog or hides the window to the tray.
+
+The Windows build was exercised under Wine, not on physical Windows.
+See README.txt, CHECKS.txt and SHA256SUMS.txt for details.

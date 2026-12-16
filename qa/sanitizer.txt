@@ -1,0 +1,27 @@
+PASS  1 | INI round trip including UTF-8 comments, signed wind and language
+PASS  2 | Legacy settings and complete English, Russian and Kazakh string table
+PASS  3 | Malformed, oversized and partial settings are bounded
+PASS  4 | Season boundaries, countdown and refresh/battery strategy
+PASS  5 | Only visible shelf portions collide, nearest edge wins
+PASS  6 | Mass conserved during smoothing, no deposit behind occluder
+PASS  7 | Bounded drift releases clumps on window drag
+PASS  8 | Closing or minimizing a window releases its snow
+PASS  9 | Cursor stroke and clear
+PASS 10 | Melting reduces grounded mass
+PASS 11 | Natural snowfall and accumulation
+PASS 12 | Rain beads, splashes and no snow banks
+PASS 13 | No backlog after suspend; switching weather clears transients
+PASS 14 | Fixed-step consistency at 15 and 60 FPS
+PASS 15 | Negative and positive monitor offsets clip correctly
+PASS 16 | Hard particle caps on large desktops and economy mode
+PASS 17 | Dirty tiles, clipping and guards on non-multiple-of-32 surfaces
+PASS 18 | Premultiplied alpha invariants on all 65,536 alpha combinations
+PASS 19 | Behind-window masking hides every covered pixel
+PASS 20 | Subpixel procedural polygons, premultiplied edges and clipping
+PASS 21 | Local hover-based snowball hit and response
+PASS 22 | Ridge contour recovered from a synthetic landscape to within 2.1 samples
+PASS 23 | Blank, untrusted and missing terrain inputs fail closed
+PASS 24 | Optional local ridge captures snow, clears and detaches
+PASS 25 | Manual shelf bounds, occlusion and independence from native windows
+PASS 26 | 2,700 randomized scene frames, varying DPI, windows, modes and cursor
+PASS 26 groups

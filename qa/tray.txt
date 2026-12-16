@@ -1,0 +1,7 @@
+Final Floevale 2.0.0; isolated Wine 10 run; Win32 visibility checks.
+See dist/SHA256SUMS.txt for the build identity.
+First launch: settings window visible, overlay visible.
+Tray button: settings window hidden, not minimized; overlay still visible.
+Second launch: original settings window visible again.
+Quit: settings and overlay windows gone, original process return code 0.
+The X11 compositor sometimes briefly retained a stale image; the Win32 state changed.

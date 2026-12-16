@@ -1,0 +1,2 @@
+95d34d05502d8c2518bf1b4ef6e0b367fdc56ee258da01b7051fe17171cfe1c4  Floevale.exe
+69b825c9009f1698bec8213a3338439a0f52aa55a5a0d9c7acedd6ff52a380c3  Floevale-2.0-Windows-x64-Portable.zip

@@ -1,0 +1,15 @@
+PASS: PE signature
+PASS: AMD64 PE32+
+PASS: Windows GUI subsystem
+PASS: ASLR, high entropy, NX
+PASS: System DLLs only: dwmapi.dll, gdi32.dll, kernel32.dll, msvcrt.dll, ole32.dll, shell32.dll, user32.dll, wtsapi32.dll
+PASS: No delay-loaded DLL table
+PASS: No external .NET runtime
+PASS: No named global-hook, capture exclusion, service, launcher or registry-write imports
+PASS: Overlay, tray and session notifications
+PASS: Runs as the invoking user
+PASS: Per-monitor DPI manifest
+PASS: Unsigned build (no Authenticode certificate claimed)
+PASS: No build workspace paths or private key markers
+1542144 bytes
+95d34d05502d8c2518bf1b4ef6e0b367fdc56ee258da01b7051fe17171cfe1c4   Floevale.exe

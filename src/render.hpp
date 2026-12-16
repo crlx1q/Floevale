@@ -23,23 +23,34 @@ struct Render {
         if(relief){
             const auto &s=w.slopes;
             for(int x=0;x<w.width;++x){
-                float pos=x/float(s.step);int i=s.index(float(x));
-                int j=min(i+1,int(s.level.size())-1);
-                float depth=mix(s.level[size_t(i)],s.level[size_t(j)],pos-i);
-                float row=s.at(float(x));
+                const float depth=s.thickness(float(x)+.5f);
+                if(depth<.045f&&!w.preview)continue;
+                const float row=s.at(float(x)+.5f);
                 if(w.preview&&x%9<5)c.point(x,iround(row),color(0xa8fffa,211));
-                if(depth<.05f)continue;
-                int base=bound(iround(row),1,w.height);
-                int n=min(base,iround(depth+.5f));
-                c.mark(x,base-n,x+1,base+1);
-                for(int y=0;y<n;y++){
-                    int a=int(bound(depth-y,0.f,1.f)*219);
-                    auto &p=c.data[(base-1-y)*c.w+x];
-                    p=over(p,color(tint(0x789fc1,0xecfcff,iround(256*(y+1)/max(1.f,depth))),a));
+                if(depth<.045f)continue;
+                // Fractional top edge and a subtle contact shadow. White
+                // snow is legible on dark photos, its rim on light photos.
+                const float top=max(0.f,row-depth);
+                const float fringe=min(2.25f,1.12f*w.scale);
+                const int first=max(0,int(std::floor(top)));
+                const int last=min(w.height,int(std::ceil(row+fringe)));
+                c.mark(x,first,x+1,last);
+                for(int py=first;py<last;++py){
+                    const float snow=bound(min(py+1.f,row)-max(float(py),top),0.f,1.f);
+                    const float shadow=bound(min(py+1.f,row+fringe)-max(float(py),row),0.f,1.f);
+                    auto &pixel=c.data[size_t(py)*c.w+x];
+                    if(shadow>0){
+                        const float strength=min(1.f,depth/(.80f*w.scale));
+                        pixel=over(pixel,color(0x253949,iround(108*shadow*strength)));
+                    }
+                    if(snow>0){
+                        const float k=bound((row-py-.07f)/max(.9f,depth),0.f,1.f);
+                        pixel=over(pixel,color(tint(0x859db1,0xf6fbff,iround(185+71*k)),iround(244*snow)));
+                    }
                 }
             }
             for(auto&p:w.particles){
-                if(p.depth>=.46f||p.x<0||p.x>=w.width||p.y>w.slopes.at(p.x))continue;
+                if(!w.terrainFlake(p)||p.x<0||p.x>=w.width||p.y>s.at(p.x))continue;
                 c.circle(p.x,p.y,p.size*w.cfg.size*.017f,0xd4f2ff,156);
             }
         }
@@ -50,7 +61,7 @@ struct Render {
         int mode=w.cfg.mode;
         auto &c=canvas;
         for(auto &p:w.particles){
-            if(mode==Snow&&w.slopes.active()&&p.depth<.46f)continue;
+            if(w.terrainFlake(p))continue;
             float r=p.size*m;
             float depth=w.cfg.depth?p.depth:1;
             if(mode==Rain){

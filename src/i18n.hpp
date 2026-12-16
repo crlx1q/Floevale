@@ -10,7 +10,7 @@ enum class T {
     Count
 };
 inline constexpr const wchar_t *AppName=L"Floevale";
-inline constexpr const wchar_t *Release=L"2.0";
+inline constexpr const wchar_t *Release=L"2.1";
 inline constexpr const wchar_t *ININame=L"Floevale.ini";
 inline constexpr const wchar_t *LegacyINI=L"Porosha.ini";
 inline constexpr const wchar_t *languageNames[]={L"English",L"Русский",L"Қазақша"};

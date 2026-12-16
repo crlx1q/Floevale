@@ -27,7 +27,8 @@ struct App {
     NOTIFYICONDATAW tray{};
     bool hasTray=false,exiting=false,started=false,locked=false,asleep=false,screenOff=false,paused=false,saver=false;
     bool error=false,needRefresh=false;
-    double nextDesktop=0,nextBattery=0;
+    static constexpr double entranceSeconds=.36;
+    double nextDesktop=0,nextBattery=0,entranceStart=-1.;
     vector<Screen> screens;
     vector<std::unique_ptr<Layer>> layers;
     Desktop desktop;
@@ -36,6 +37,7 @@ struct App {
     SettingsFile settings;
     Config cfg;
     Relief terrain;
+    wstring terrainDisplay;
     Target dragging;
     const wchar_t* words(T k)const{return tr(cfg.language,k);}
     void invalidate()const{if(hwnd&&IsWindowVisible(hwnd)&&!IsIconic(hwnd))InvalidateRect(hwnd,nullptr,FALSE);}
@@ -64,15 +66,41 @@ struct App {
     }
     void refreshScreens(){
         needRefresh=false;
-        layers.clear();screens=getScreens();error=screens.empty();
+        screens=getScreens();error=screens.empty();
+        const auto primary=std::find_if(screens.begin(),screens.end(),[](const auto&s){return s.primary;});
+        if(terrain.valid()&&(primary==screens.end()||primary->device!=terrainDisplay))detachWallpaper();
+        // Panel moves, DPI broadcasts and taskbar work-area changes do not
+        // recreate an unchanged monitor's simulation or erase its banks.
+        auto previous=std::move(layers);
+        layers.clear();layers.reserve(screens.size());
         if(cfg.display>int(screens.size()))cfg.display=0;
         for(auto &s:screens){
             if(cfg.display && cfg.display!=s.ordinal)continue;
-            auto p=std::make_unique<Layer>(s);
-            if(p->open(inst,cfg)){
-                if(s.primary&&terrain.valid())p->world->contour(terrain);
-                layers.push_back(std::move(p));
-            }else error=true;
+            auto old=std::find_if(previous.begin(),previous.end(),[&](const auto &p){return p&&p->screen.device==s.device;});
+            std::unique_ptr<Layer> p;
+            if(old!=previous.end()&&(*old)->canReuse(s)){
+                p=std::move(*old);p->rebind(s,cfg);
+            }else{
+                p=std::make_unique<Layer>(s);
+                if(!p->open(inst,cfg)){error=true;continue;}
+            }
+            const bool useTerrain=s.primary&&terrain.valid()&&s.device==terrainDisplay;
+            p->world->contour(useTerrain?terrain:Relief{});
+            if(useTerrain&&old!=previous.end()&&*old){
+                // On an actual resolution change on the same monitor keep
+                // normalized deposits; the image itself is never reopened.
+                const auto &before=(*old)->world->slopes;
+                auto &after=p->world->slopes;
+                if(before.active()&&before.outline.line==after.outline.line){
+                    const float scale=after.dpi/before.dpi;
+                    for(size_t i=0;i<after.level.size();++i){
+                        const float x=(i+.5f)*after.step;
+                        after.level[i]=min(after.at(x)-1.f,before.thickness(x/after.w*before.w)*scale);
+                    }
+                    after.landings=before.landings;
+                }
+            }
+            layers.push_back(std::move(p));
         }
         if(!hidden())refreshDesktop();
         invalidate();
@@ -82,7 +110,21 @@ struct App {
         SetForegroundWindow(hwnd);SetFocus(hwnd);
         nextDesktop=0;invalidate();UpdateWindow(hwnd);
     }
+    void beginEntrance(){
+        BOOL motion=TRUE;
+        if(SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&motion,0)&&!motion)return;
+        entranceStart=timestamp();
+        if(!SetTimer(hwnd,TiEntrance,20,nullptr))entranceStart=-1.;
+    }
+    void finishEntrance(){
+        if(entranceStart<0)return;
+        entranceStart=-1.;KillTimer(hwnd,TiEntrance);invalidate();
+    }
+    float entranceProgress()const{
+        return entranceStart<0?1.f:bound(float((timestamp()-entranceStart)/entranceSeconds),0.f,1.f);
+    }
     void toTray(){
+        finishEntrance();
         panel.languageOpen=false;
         ShowWindow(hwnd,hasTray?SW_HIDE:SW_MINIMIZE);
         nextDesktop=0;
@@ -116,7 +158,7 @@ struct App {
         SetTimer(hwnd,TiSave,480,nullptr);
         if(resetLayers)refreshScreens();
         else{
-            for(auto&p:layers){p->world->configure(cfg);p->next=0;}
+            for(auto&p:layers){p->world->configure(cfg,true);p->next=0;}
             nextDesktop=0;
         }
         invalidate();
@@ -180,7 +222,7 @@ struct App {
         }
     }
     void detachWallpaper(){
-        terrain.reset();panel.wallState=0;
+        terrain.reset();terrainDisplay.clear();panel.wallState=0;
         for(auto &layer:layers)layer->world->contour(terrain);
         invalidate();
     }
@@ -191,13 +233,18 @@ struct App {
         if(primary==layers.end())return;
         panel.wallState=2;invalidate();UpdateWindow(hwnd);
         HCURSOR old=SetCursor(LoadCursorW(nullptr,IDC_WAIT));
-        auto area=(*primary)->screen.rect;
+        const auto area=(*primary)->screen.rect;
+        const auto device=(*primary)->screen.device;
         Relief candidate;
         bool ok=currentWallpaper(area.w,area.h,candidate);
         SetCursor(old);
-        if(ok&&panel.wallState==2){
-            terrain=std::move(candidate);panel.wallState=1;
-            for(auto &layer:layers)if(layer->screen.primary)layer->world->contour(terrain);
+        const bool same=std::any_of(layers.begin(),layers.end(),[&](const auto &layer){
+            return layer->screen.primary&&layer->screen.device==device;
+        });
+        if(panel.wallState!=2)return;
+        if(ok&&same&&cfg.mode==Snow){
+            terrain=std::move(candidate);terrainDisplay=device;panel.wallState=1;
+            for(auto &layer:layers)if(layer->screen.primary&&layer->screen.device==device)layer->world->contour(terrain);
         }else panel.wallState=3;
         invalidate();
     }
@@ -325,7 +372,7 @@ struct App {
     }
     void shutdown(){
         if(exiting)return;
-        exiting=true;commit();
+        exiting=true;finishEntrance();commit();
         if(hasTray)Shell_NotifyIconW(NIM_DELETE,&tray);
         if(power){UnregisterPowerSettingNotification(power);power=nullptr;}
         WTSUnRegisterSessionNotification(hwnd);
@@ -348,7 +395,15 @@ struct App {
             case WM_ENDSESSION:if(wp)shutdown();return 0;
             case WM_TIMER:
                 if(wp==TiSave)commit();
-                else if(wp==TiScreen){KillTimer(hwnd,TiScreen);needRefresh=true;arrange();}
+                else if(wp==TiScreen){
+                    KillTimer(hwnd,TiScreen);needRefresh=true;
+                    RECT present{};
+                    arrange(0,GetWindowRect(hwnd,&present)?&present:nullptr);
+                }
+                else if(wp==TiEntrance){
+                    if(!IsWindowVisible(hwnd)||IsIconic(hwnd)||entranceProgress()>=1.f)finishEntrance();
+                    else invalidate();
+                }
                 return 0;
             case WM_POWERBROADCAST:
                 if(wp==PBT_APMSUSPEND)asleep=true;
@@ -382,7 +437,7 @@ struct App {
             case WM_ERASEBKGND:return 1;
             case WM_PAINT:{
                 PAINTSTRUCT ps;HDC dc=BeginPaint(hwnd,&ps);summary();
-                if(!IsIconic(hwnd)&&!panel.paint(hwnd,dc,cfg)){
+                if(!IsIconic(hwnd)&&!panel.paint(hwnd,dc,cfg,entranceProgress())){
                     FillRect(dc,&ps.rcPaint,GetSysColorBrush(COLOR_WINDOW));
                     const wchar_t *errorText=words(T::MemoryError);
                     TextOutW(dc,10,20,errorText,int(std::wcslen(errorText)));
@@ -467,7 +522,7 @@ struct App {
         power=RegisterPowerSettingNotification(hwnd,&displayState,DEVICE_NOTIFY_WINDOW_HANDLE);
         timer=CreateWaitableTimerExW(nullptr,nullptr,0x00000002,TIMER_MODIFY_STATE|SYNCHRONIZE);
         if(!timer)timer=CreateWaitableTimerW(nullptr,FALSE,nullptr);
-        createTray();refreshScreens();show();
+        createTray();refreshScreens();beginEntrance();show();
         return true;
     }
     void wait(double seconds){
@@ -551,5 +606,3 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,wchar_t*,int){
     if(instance)CloseHandle(instance);
     return result;
 }
-
-

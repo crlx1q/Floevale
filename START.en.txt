@@ -1,4 +1,4 @@
-﻿FLOEVALE 2.0 • WINDOWS 10 / 11 x64
+﻿FLOEVALE 2.1 • WINDOWS 10 / 11 x64
 
 Unzip into a writable folder. Open Floevale.exe. No installer, extra
 runtime, administrator privileges or network connection are required.
@@ -21,7 +21,10 @@ submenu in the tray. English, Russian and Kazakh are available.
   wallpaper is off on launch and must be clicked. Only the current local
   wallpaper of the primary display is read. No copy or network transfer.
   A high-contrast skyline works best. JPG, PNG or BMP up to 24 MB.
-• Pause removes the weather layer from the screen. Tray keeps it running,
+  Snow collects gradually along the contour. A light edge and soft shadow
+  make the deposits readable on both dark and bright backgrounds.
+• Snowfall builds up over about four seconds at launch. Pause removes the
+  weather layer without resetting accumulated snow. Tray keeps it running,
   Quit stops the program, Clear removes accumulated weather. The tray
   icon or another launch reopens the same window.
 • Tab / Shift+Tab, arrows, Enter and Space work in the settings window.

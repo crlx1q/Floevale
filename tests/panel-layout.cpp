@@ -33,6 +33,31 @@ static bool panelOkay(Panel &panel,int langCode,int page,int state,float scale){
     if(!pass)std::printf("LAYOUT FAIL locale=%d scale=%.3f page=%d state=%d\n",langCode,scale,page,state);
     return pass;
 }
+static bool launchReveal(UiFonts &fonts){
+    Panel panel;panel.embeddedFonts=fonts.ready;
+    Config cfg;cfg.language=English;
+    const int width=DesignW,height=DesignH;
+    if(!panel.compose(width,height,cfg))return false;
+    GdiFlush();
+    vector<U32> ready(panel.dib.data,panel.dib.data+width*height);
+    std::vector<int> hits;
+    for(auto &r:panel.targets)hits.push_back(r.action);
+    auto distance=[&](){
+        uint64_t sum=0;
+        for(int i=0;i<width*height;i++)sum+=Relief::edge(ready[size_t(i)],panel.dib.data[i]);
+        return sum;
+    };
+    panel.presentEntrance(0.f);const auto start=distance();
+    if(!panel.compose(width,height,cfg))return false;
+    panel.presentEntrance(.43f);const auto middle=distance();
+    if(!panel.compose(width,height,cfg))return false;
+    panel.presentEntrance(1.f);const auto end=distance();
+    bool actions=hits.size()==panel.targets.size();
+    for(size_t i=0;i<hits.size()&&i<panel.targets.size();i++)actions&=hits[i]==panel.targets[i].action;
+    std::printf("[QA] Entrance image difference start=%llu mid=%llu final=%llu; controls unchanged=%d\n",
+        static_cast<unsigned long long>(start),static_cast<unsigned long long>(middle),static_cast<unsigned long long>(end),actions);
+    return start>middle&&middle>0&&end==0&&actions;
+}
 int main(){
     UiFonts fonts;bool all=fonts.load(GetModuleHandleW(nullptr));int scenarios=0;
     std::printf("[QA] private Open Sans resources loaded: %d\n",all);
@@ -49,5 +74,6 @@ int main(){
         std::printf("[QA] locale %s tested\n",l==English?"en":l==Russian?"ru":"kk");std::fflush(stdout);
     }
     std::printf("[QA] GDI label-fit + hitboxes: %d cases: %s\n",scenarios,all?"PASS":"FAIL");
+    all&=launchReveal(fonts);
     return all?0:1;
 }

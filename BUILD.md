@@ -1,4 +1,4 @@
-# Floevale 2.0 | Native portable, Windows x64
+# Floevale 2.1 | Native portable, Windows x64
 
 C++17, Win32, GDI, WTS, WIC and Desktop Window Manager. No installer, browser, network client, subscription or updater. The executable uses a top-down 32-bit premultiplied BGRA DIB per display and a non-activating, click-through layered window. The interface, quick menus, tray and reset dialogue have Russian, English and Kazakh translations. Visual assets are procedurally drawn; the original multiresolution icon is reproduced by tools/icon.cpp. Unmodified
 Open Sans faces (regular, semibold and bold) are included as executable
@@ -79,6 +79,29 @@ These fixture commands use ImageMagick 6 and only generate tiny test landscapes.
 - tests/wic.cpp: optional Windows Imaging Component tests on disposable PNG / JPEG data.
 - tests/audit.py: static PE/manifest/import audit, using only Python's standard library.
 
+## Wallpaper accumulation and cold-start checks
+
+```sh
+mkdir -p build/fixtures
+g++ -std=c++17 -O3 tests/relief-regression.cpp -o build/relief-regression
+./build/relief-regression
+(cd build/fixtures && ../relief-regression fixtures)
+(cd build/fixtures && for n in ridge-dark ridge-light; do
+  convert "$n.ppm" -type TrueColor -strip "BMP3:$n.bmp"
+  convert "$n.ppm" -strip "PNG24:$n.png"
+  convert "$n.ppm" -strip -quality 89 "$n.jpg"
+done)
+x86_64-w64-mingw32-g++-win32 -std=c++17 -O2 -static tests/relief-regression.cpp -lole32 -lwindowscodecs -luuid -o build/relief-wic.exe
+```
+
+Run `../relief-wic.exe wic` in `build/fixtures` on Windows, or with a 64-bit Wine loader.
+The WIC route uses generated images only. It reads six local test fixtures, checks
+measured contour placement and renders their snow banks. It does not set wallpaper.
+The software fixture measures deposited pixels separately from moving flakes and the
+preview guide. `relief-regression pictures` also outputs before/after PPM frames;
+`quick` skips the 15-minute simulation stress run. ImageMagick is needed only to
+encode three fixture formats. The application does not depend on it.
+
 ## Language and layout checks
 
 ```sh
@@ -98,9 +121,26 @@ Run the test on Windows or with a 64-bit Wine launcher. It measures real GDI tex
 5. Put several ordinary windows across each other. Wait for snow above visible edges and near the taskbar. Move, resize, minimize and restore. Confirm clicks on the content pass through the weather layer and no unrelated window obtains focus.
 6. Test 100%, 125%, 150% and 200% DPI; test a display left of the primary, a display above it, disconnect and reconnect. Check the monitor-specific selector, per-display pause and taskbar edge.
 7. Check lock/unlock, display off/on, suspend/resume, battery and AC, fullscreen and borderless desktop. Check the notification icon returns after Explorer restarts.
-8. Press Pause while snow is visible. Check the entire overlay vanishes; resume and verify banks return. Enable a manual ledge on tab F4, move and resize it; check occlusion and deposits.
-9. On a test account with non-sensitive local wallpaper, opt in to F4 → «Прочитать обои», check a contrasting landscape, try vertical adjustment and disable. Check no path, image or contour is saved or read on the next launch. Test unsupported/missing backgrounds and system wallpaper change broadcasts.
+8. Press Pause while snow is visible. Check the entire overlay vanishes but settings stay open; resume and verify banks return. On a fresh launch look for snow entering from above with increasing density. Quickly hiding or reopening settings should not replay that sequence. Enable a manual ledge on tab F4, move and resize it; check occlusion and deposits.
+9. On a test account with non-sensitive local wallpaper, opt in to F4 → «Прочитать обои», check a contrasting landscape, let real snow settle for roughly 30–45 seconds, then try moving the settings window, sweeping the bank, toggling pause, vertical adjustment and disabling it. Check no path, image or contour is saved or read on the next launch. Test unsupported/missing backgrounds and system wallpaper change broadcasts.
 10. Select Stop/Exit and confirm no worker remains. No administrator, service or startup configuration is expected.
 
 Reference for observed behavior only: https://snowhush.app/ and https://github.com/mbezruchko/Snowhush . This is an independent implementation without code or graphics from that project. Notices for the compiler runtime are included in Notices/.
 
+### Win32 lifecycle harness
+
+In a disposable Windows test folder or a temporary Wine prefix, build and run:
+
+```sh
+# build.sh must have generated build/res.o first.
+x86_64-w64-mingw32-g++-win32 -std=c++17 -O2 -static tests/win-app.cpp build/res.o \
+    -lgdi32 -luser32 -lshell32 -ldwmapi -lwtsapi32 -lole32 -lwindowscodecs -luuid -o build/win-app.exe
+```
+
+Create an empty file named `DISPOSABLE-FLOEVALE-QA` in the working directory
+before running the harness. Start it only in a disposable folder without existing
+Floevale.ini or Porosha.ini and with one virtual display. This starts the release
+App implementation, supplies a generated contour, and verifies identical deposits
+after a work-area notification, pause/resume, hide/reopen and shutdown. It never
+reads or sets the real wallpaper. The public branch retains the 2.0 portable
+archive; verify either archive with dist/SHA256SUMS.txt.

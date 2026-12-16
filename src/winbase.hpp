@@ -34,7 +34,7 @@ constexpr wchar_t AppClass[]=L"Floevale.Settings.Main.v2";
 constexpr wchar_t LegacyAppClass[]=L"Porosha.Settings.Main.v1";
 constexpr wchar_t OverlayClass[]=L"Floevale.Decorative.Layer.v2";
 constexpr UINT MsgShow=WM_APP+101,MsgIcon=WM_APP+102;
-constexpr UINT_PTR TiSave=103, TiScreen=104, TiHover=105;
+constexpr UINT_PTR TiSave=103, TiScreen=104, TiHover=105, TiEntrance=106;
 constexpr int IconId=101;
 inline Box box(RECT r){return {int(r.left),int(r.top),int(r.right-r.left),int(r.bottom-r.top)};}
 inline Box screenRect(HWND hwnd){
@@ -257,8 +257,19 @@ struct Layer {
         if(!hwnd||!dib.create(b.w,b.h))return false;
         float dpi=windowDpi(hwnd)/96.f;
         world=std::make_unique<World>(b.w,b.h,dpi,scramble(2145893u+U32(screen.ordinal*72)+GetTickCount()));
-        world->configure(c);render.attach(b.w,b.h,dib.data);
+        world->configure(c,true);render.attach(b.w,b.h,dib.data);
         return true;
+    }
+    bool canReuse(const Screen &s)const{
+        return world&&!failed&&screen.device==s.device&&screen.rect.w==s.rect.w&&screen.rect.h==s.rect.h&&
+            (!hwnd||std::abs(world->scale-windowDpi(hwnd)/96.f)<.025f);
+    }
+    void rebind(const Screen &s,const Config &c){
+        const bool moved=screen.rect.x!=s.rect.x||screen.rect.y!=s.rect.y;
+        screen=s;
+        if(moved&&hwnd)SetWindowPos(hwnd,nullptr,s.rect.x,s.rect.y,0,0,SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE);
+        world->configure(c,true);
+        next=0;
     }
     void setLanguage(int v){language=lang(v);if(hwnd)SetWindowTextW(hwnd,tr(language,T::OverlayCaption));}
     void hide(){
@@ -322,4 +333,3 @@ struct Layer {
     }
 };
 } // namespace porosha
-

@@ -22,40 +22,75 @@ struct Slopes {
     vector<float> level;
     int w=0,h=0,step=3,shift=0;
     float dpi=1;
+    uint64_t landings=0;
+
     void rebuild(const Relief &shape,int width,int height,int cell,float s,int offset){
         outline=shape;w=width;h=height;step=cell;dpi=s;shift=offset;
         level.assign(shape.valid()?size_t((width+cell-1)/cell):0,0);
-    }
-    float at(float x)const{
-        return bound((outline.heightAt(x/w)+shift*.01f)*h,2.f,h-1.f);
+        landings=0;
     }
     bool active()const{return !level.empty();}
     int index(float x)const{return bound(int(x)/step,0,max(0,int(level.size())-1));}
-    void clear(){std::fill(level.begin(),level.end(),0);}
-    bool deposit(float x,float oldY,float y,float mass,float limit){
-        if(!active()||x<0||x>=w||y<=oldY)return false;
-        int i=index(x);float ridge=at(x)-level[size_t(i)];
-        if(y<ridge || oldY>ridge+3*dpi)return false;
-        float edge1=at(x-step),edge2=at(x+step);
-        float steep=std::abs(edge1-edge2)/(2*step);
-        if(steep>.95f)i=index(x+(edge1<edge2?step:-step));
-        float snow=mass/(1+.64f*steep);
-        for(int j=max(0,i-1);j<=min(int(level.size())-1,i+1);++j)
-            level[size_t(j)]=min(limit,level[size_t(j)]+snow*(i==j?.55f:.225f));
+    float at(float x)const{
+        return bound((outline.heightAt(x/max(1,w))+shift*.01f)*h,2.f,h-1.f);
+    }
+    float thickness(float x)const{
+        if(!active())return 0;
+        const float slot=bound(x/step-.5f,0.f,float(level.size()-1));
+        const int a=int(slot),b=min(a+1,int(level.size())-1);
+        return mix(level[size_t(a)],level[size_t(b)],slot-a);
+    }
+    float surface(float x)const{return max(1.f,at(x)-thickness(x));}
+    void clear(){std::fill(level.begin(),level.end(),0);landings=0;}
+
+    bool deposit(float prevX,float oldY,float x,float y,float flake,float limit){
+        if(!active()||x<0||x>=w||y<=oldY||flake<=0||limit<=0)return false;
+        if(std::abs(x-prevX)>.5f*w)prevX=x; // avoid a sweep across the screen on wraparound
+        const float foot=max(.54f*dpi,flake*.74f);
+        const float begin=oldY+foot-surface(prevX),end=y+foot-surface(x);
+        if(end<0 || begin>1.45f*dpi)return false;
+        const float u=end>begin?bound(-begin/(end-begin),0.f,1.f):1.f;
+        const float touch=bound(mix(prevX,x,u),0.f,float(w-1));
+        const float a=at(touch-step),b=at(touch+step);
+        const float incline=(b-a)/(2*step);
+        // One actual collision adds compact fresh snow to neighbouring bins.
+        // Heavy flakes make deeper deposits; steep faces shed some volume downhill.
+        constexpr int reach=3;
+        const float middle=bound(touch/step-.5f+bound(incline*.30f,-.7f,.7f),0.f,float(level.size()-1));
+        const int center=iround(middle);
+        const int lo=max(0,center-reach),hi=min(int(level.size())-1,center+reach);
+        float weights[2*reach+1],weight=0;
+        for(int j=lo;j<=hi;++j){
+            const float d=1.f-std::abs(j-middle)/(reach+1.f);
+            weight+=(weights[j-lo]=d*d);
+        }
+        const float packed=dpi*(5.5f+12.5f*bound(flake/dpi,.13f,2.4f))/(1.f+.37f*std::abs(incline));
+        for(int j=lo;j<=hi;++j){
+            auto &h0=level[size_t(j)];
+            const float top=max(0.f,at((j+.5f)*step)-1.4f);
+            h0=min(min(limit,top),h0+packed*weights[j-lo]/weight);
+        }
+        ++landings;
         return true;
     }
     void thaw(float seconds,float melt,float limit){
-        for(auto &v:level)v=bound(v-seconds*melt*.001f*dpi,0.f,limit);
-        for(size_t i=1;i<level.size();++i){
-            float amount=(level[i-1]-level[i])*.14f;
+        // A low setting preserves dust long enough to form a bank; at high
+        // settings the same layer visibly recedes. Zero remains no melting.
+        const float m=bound(melt*.01f,0.f,1.f),m2=m*m;
+        const float ablation=seconds*dpi*(.046f*m2+.34f*m2*m2);
+        for(auto &v:level)v=bound(v-ablation,0.f,limit);
+        for(int phase=0;phase<2;++phase)for(size_t i=size_t(phase)+1;i<level.size();i+=2){
+            const float amount=(level[i-1]-level[i])*.085f;
             level[i-1]-=amount;level[i]+=amount;
         }
     }
     void brush(float x,float y,float radius){
         if(!active())return;
         for(int n=index(x-radius);n<=index(x+radius);n++){
-            float cx=(n+.5f)*step;
-            if(sq(x-cx)+sq(y-at(cx))<=radius*radius)level[size_t(n)]=0;
+            auto &height=level[size_t(n)];if(height<=0)continue;
+            const float cx=(n+.5f)*step,bottom=at(cx);
+            const float nearest=bound(y,max(1.f,bottom-height),bottom);
+            if(sq(x-cx)+sq(y-nearest)<=radius*radius)height=0;
         }
     }
 };
@@ -111,7 +146,12 @@ struct World {
     Pointer pointer;
     Slopes slopes;
     bool preview=false;
+    static constexpr float snowfallIntroSeconds=4.2f;
+    float snowfallAge=snowfallIntroSeconds;
+    bool warmingSnow()const{return cfg.mode==Snow&&snowfallAge<snowfallIntroSeconds;}
+    bool terrainFlake(const Particle &p)const{return cfg.mode==Snow&&slopes.active()&&p.depth<.46f;}
     void contour(const Relief &r){
+        if(slopes.outline.line==r.line)return;
         slopes.rebuild(r,width,height,stride,scale,cfg.reliefShift);
     }
     int simulated=0;
@@ -149,16 +189,27 @@ struct World {
         p.side=scale*rng.range(-8,8);
         p.extraX=p.extraY=0;
     }
-    void configure(const Config &c){
+    void configure(const Config &c,bool smoothSnow=false){
         const bool reset=(activeMode!=c.mode);
         const bool newSurfaces=reset||cfg.ground!=c.ground||cfg.windows!=c.windows||cfg.underBar!=c.underBar||
             cfg.shelf!=c.shelf||cfg.shelfLeft!=c.shelfLeft||cfg.shelfTop!=c.shelfTop||cfg.shelfWidth!=c.shelfWidth;
         bool reseed=reset||cfg.depth!=c.depth;
         cfg=c;cfg.normalize();slopes.shift=cfg.reliefShift;
-        if(reset){clear();activeMode=cfg.mode;}
-        const size_t old=particles.size();
-        particles.resize(size_t(desired()));
-        for(size_t i=reseed?0:old;i<particles.size();++i)spawn(particles[i],true);
+        if(reset){
+            clear();activeMode=cfg.mode;
+            snowfallAge=smoothSnow&&cfg.mode==Snow?0.f:snowfallIntroSeconds;
+            if(warmingSnow())particles.clear();
+        }
+        if(warmingSnow()){
+            // Reserve once and emit from above the screen. No pre-filled
+            // random positions, no allocation on every added flake.
+            particles.reserve(size_t(desired()));
+            if(particles.size()>size_t(desired()))particles.resize(size_t(desired()));
+        }else{
+            const size_t old=particles.size();
+            particles.resize(size_t(desired()));
+            for(size_t i=reseed?0:old;i<particles.size();++i)spawn(particles[i],true);
+        }
         if(newSurfaces){auto copy=geometry;sync(copy,ground);}
     }
     void kick(float x,float y,float vx,float vy,float size,Kind kind,float life,Id from=0){
@@ -269,7 +320,7 @@ struct World {
     void relax(float dt){
         const float melt=cfg.melt*.0016f*scale*dt;
         const float cap=cfg.drift*scale;
-        if(slopes.active())slopes.thaw(dt,float(cfg.melt),cap*.55f);
+        if(slopes.active())slopes.thaw(dt,float(cfg.melt),cap*.72f);
         for(auto &s:shelves){
             float maxHeight=min(float(s.bounds.y-1),cap*(s.id==FloorId?1.f:.72f));
             for(auto &h:s.height) h=bound(h-(melt*(.35f+.10f*h/scale)),0.f,maxHeight);
@@ -346,6 +397,12 @@ struct World {
     void step(float dt){
         t+=dt; ++simulated;
         if(t>7200.f) t-=3600.f;
+        if(warmingSnow()){
+            snowfallAge=min(snowfallIntroSeconds,snowfallAge+dt);
+            const float p=snowfallAge/snowfallIntroSeconds;
+            const size_t n=size_t(iround(desired()*p*(.34f+.66f*p)));
+            while(particles.size()<n){particles.emplace_back();spawn(particles.back(),false);}
+        }
         const bool rain=cfg.mode==Rain;
         const float speed=cfg.speed*.01f;
         const float wind=scale*cfg.wind*(rain?3.80f:1.75f);
@@ -355,7 +412,7 @@ struct World {
         const float decay=1.f/(1+dt*4.8f);
         const float sizeScale=cfg.size*.01f;
         for(auto &p:particles){
-            float lastY=p.y;
+            float lastX=p.x,lastY=p.y;
             p.phase+=p.phaseRate*dt*speed;
             if(p.phase>2*pi) p.phase-=2*pi;
             float sw=rain?0.f:std::sin(p.phase);
@@ -365,8 +422,8 @@ struct World {
             if(p.x<-8*scale)p.x+=width+16*scale;
             else if(p.x>=width+8*scale)p.x-=width+16*scale;
             float r=p.size*sizeScale*(rain?.2f:cfg.mode==Snow?1.6f:3.3f);
-            if(cfg.mode==Snow&&p.depth<.46f&&slopes.active()){
-                if(slopes.deposit(p.x,lastY,p.y,4.7f*p.size*sizeScale,cfg.drift*scale*.55f)||
+            if(terrainFlake(p)){
+                if(slopes.deposit(lastX,lastY,p.x,p.y,p.size*sizeScale,cfg.drift*scale*.72f)||
                    p.y>slopes.at(p.x)+4*scale)spawn(p,false);
                 continue;
             }

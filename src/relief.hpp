@@ -32,11 +32,14 @@ struct Relief {
                 float best=-1e9f;int by=y;
                 for(int yy=std::max(lo,y-3);yy<=std::min(hi,y+3);yy++){
                     float move=float(yy-y);
-                    float v=prev[size_t(yy)]-5.f*std::abs(move)-3.2f*move*move;
+                    float v=prev[size_t(yy)]-3.25f*std::abs(move)-2.15f*move*move;
                     if(v>best){best=v;by=yy;}
                 }
                 from[size_t(y*w+x)]=int8_t(by-y);
-                next[size_t(y)]=best+float(contrast(x,y))-std::abs(y-h*.51f)*.058f;
+                // Compress the contrast reward so a pale but continuous
+                // ridge is not replaced by a nearly flat, low-cost path.
+                const float signal=float(contrast(x,y));
+                next[size_t(y)]=best+signal*.55f+std::sqrt(signal)*6.f-std::abs(y-h*.51f)*.021f;
             }
             next.swap(prev);
         }

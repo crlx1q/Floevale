@@ -510,11 +510,26 @@ struct Panel {
         if(keyboard){GdiFlush();focusFrame();}
         return fit;
     }
-    bool paint(HWND win,HDC out,const Config &c){
+    void presentEntrance(float progress){
+        if(progress>=1.f)return;
+        // A single, brief reveal of the existing UI. All geometry, hit
+        // targets and the completed image are exactly the normal window.
+        GdiFlush();
+        for(int y=0;y<dib.height;++y){
+            const float delay=.105f*y/max(1,dib.height-1);
+            const float k=bound((progress-delay)/(1.f-delay),0.f,1.f);
+            const float rest=1.f-k;
+            const int a=iround(256*(.34f+.66f*(1.f-rest*rest*rest)));
+            auto *row=dib.data+size_t(y)*dib.width;
+            for(int x=0;x<dib.width;++x)row[x]=0xff000000u|tint(bg,row[x],a);
+        }
+    }
+    bool paint(HWND win,HDC out,const Config &c,float entrance=1.f){
         RECT r;GetClientRect(win,&r);
         int width=r.right-r.left,height=r.bottom-r.top;
         compose(width,height,c);
         if(!dib.dc)return false;
+        presentEntrance(entrance);
         BitBlt(out,0,0,width,height,dib.dc,0,0,SRCCOPY);
         return true;
     }

@@ -1,0 +1,72 @@
+Floevale 2.1: final Win64 PE identity + native deterministic relief regression.
+
+PASS: PE signature
+PASS: AMD64 PE32+
+PASS: Windows GUI subsystem
+PASS: ASLR, high entropy, NX
+PASS: System DLLs only: dwmapi.dll, gdi32.dll, kernel32.dll, msvcrt.dll, ole32.dll, shell32.dll, user32.dll, wtsapi32.dll
+PASS: No delay-loaded DLL table
+PASS: No external .NET runtime
+PASS: No named global-hook, capture exclusion, service, launcher or registry-write imports
+PASS: Overlay, tray and session notifications
+PASS: Runs as the invoking user
+PASS: Per-monitor DPI manifest
+PASS: Unsigned build (no Authenticode certificate claimed)
+PASS: No build workspace paths or private key markers
+1547776 bytes
+1b0950b95cc25b69b1bf72efa9a22853015644f15b5b78a4e6bd03b4ed02c364   Floevale.exe
+
+Linux native, 1920x1080, 30 Hz simulation clock, cold start:
+traced synthetic dark horizon: mean 0.273% height, p90 0.439%, max 0.513%
+dark-80                  density= 80 | 20 s 2.148 px mean,  4947 contrast pixels | 45 s 6.245 px mean, 12937 contrast pixels, 100.0% columns
+traced synthetic dark horizon: mean 0.273% height, p90 0.439%, max 0.513%
+dark-12                  density= 12 | 20 s 0.392 px mean,  1021 contrast pixels | 45 s 0.896 px mean,  2353 contrast pixels,  74.9% columns
+traced synthetic bright horizon: mean 0.273% height, p90 0.439%, max 0.513%
+bright-80                density= 80 | 20 s 2.148 px mean,  2043 contrast pixels | 45 s 6.245 px mean,  4035 contrast pixels, 100.0% columns
+traced synthetic bright horizon: mean 0.273% height, p90 0.439%, max 0.513%
+bright-12                density= 12 | 20 s 0.392 px mean,   532 contrast pixels | 45 s 0.896 px mean,  1144 contrast pixels,  74.9% columns
+snow arrival 0.20 s: 6 / 332 particles
+snow arrival 0.50 s: 17 / 332 particles
+snow arrival 1.00 s: 39 / 332 particles
+snow arrival 2.00 s: 103 / 332 particles
+snow arrival 3.17 s: 210 / 332 particles
+snow arrival 4.33 s: 332 / 332 particles
+snow arrival 5.00 s: 332 / 332 particles
+traced synthetic dark horizon: mean 0.273% height, p90 0.439%, max 0.513%
+15 min simulated / 180 rendered frames, wall 0.992s | render median 0.778 ms, p95 1.573 ms | capacities unchanged; landings 8662
+PASS: bounded visible accumulation, cold start, legacy weather, and redraw retention.
+
+Win64 WIC under Wine 10, six locally generated fixtures:
+[QA] WIC / physics exit 0
+WIC ridge-dark.bmp: mean contour error 0.272%, p90 0.438%
+ridge-dark.bmp           density= 80 | 20 s 2.301 px mean,  2666 contrast pixels | 45 s 5.810 px mean,  6077 contrast pixels, 100.0% columns
+ridge-dark.bmp           density= 12 | 20 s 0.444 px mean,   602 contrast pixels | 45 s 1.157 px mean,  1508 contrast pixels,  88.1% columns
+WIC ridge-light.bmp: mean contour error 0.272%, p90 0.438%
+ridge-light.bmp          density= 80 | 20 s 2.301 px mean,  1274 contrast pixels | 45 s 5.810 px mean,  2042 contrast pixels, 100.0% columns
+ridge-light.bmp          density= 12 | 20 s 0.444 px mean,   319 contrast pixels | 45 s 1.157 px mean,   824 contrast pixels,  88.1% columns
+WIC ridge-dark.png: mean contour error 0.272%, p90 0.438%
+ridge-dark.png           density= 80 | 20 s 2.301 px mean,  2666 contrast pixels | 45 s 5.810 px mean,  6077 contrast pixels, 100.0% columns
+ridge-dark.png           density= 12 | 20 s 0.444 px mean,   602 contrast pixels | 45 s 1.157 px mean,  1508 contrast pixels,  88.1% columns
+WIC ridge-light.png: mean contour error 0.272%, p90 0.438%
+ridge-light.png          density= 80 | 20 s 2.301 px mean,  1274 contrast pixels | 45 s 5.810 px mean,  2042 contrast pixels, 100.0% columns
+ridge-light.png          density= 12 | 20 s 0.444 px mean,   319 contrast pixels | 45 s 1.157 px mean,   824 contrast pixels,  88.1% columns
+WIC ridge-dark.jpg: mean contour error 0.274%, p90 0.445%
+ridge-dark.jpg           density= 80 | 20 s 2.307 px mean,  2673 contrast pixels | 45 s 5.816 px mean,  6086 contrast pixels, 100.0% columns
+ridge-dark.jpg           density= 12 | 20 s 0.446 px mean,   606 contrast pixels | 45 s 1.160 px mean,  1514 contrast pixels,  88.2% columns
+WIC ridge-light.jpg: mean contour error 0.238%, p90 0.447%
+ridge-light.jpg          density= 80 | 20 s 2.308 px mean,  1268 contrast pixels | 45 s 5.833 px mean,  2016 contrast pixels, 100.0% columns
+ridge-light.jpg          density= 12 | 20 s 0.448 px mean,   314 contrast pixels | 45 s 1.161 px mean,   842 contrast pixels,  88.2% columns
+PASS: BMP, PNG and JPEG decoding, read contour and retained visible deposits on both backgrounds.
+
+ASan/UBSan on Linux, quick mode:
+PASS: bounded visible accumulation, cold start, legacy weather, and redraw retention.
+LeakSanitizer could not run on this host (ptrace restriction). Bounded buffer capacities were checked independently over 15 minutes of simulation.
+
+GDI in Wine 10:
+[QA] GDI suite exit 0
+[QA] GDI label-fit + hitboxes: 504 cases: PASS
+[QA] Entrance image difference start=21012654 mid=4858391 final=0; controls unchanged=1
+
+Win64 App lifecycle in Wine 10; same production implementation, generated contour:
+[QA] Win32 production App lifecycle harness exit 0
+PASS: App.start; 214 impacts; same Layer and bank after work area event; settings survive pause; resumed overlay; tray hide/reopen; clean quit.
